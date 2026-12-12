@@ -221,6 +221,34 @@ Windows IP Configuration
     assert collect.parse_displaydns(out) == {"140.82.112.3": "github.com"}
 
 
+def test_parse_displaydns_reads_aaaa_records():
+    # Windows labels IPv6 answers "AAAA Record", without the "(Host)" that A records carry
+    out = """
+Windows IP Configuration
+
+    www.google.com
+    ----------------------------------------
+    Record Name . . . . . : www.google.com
+    Record Type . . . . . : 28
+    Time To Live  . . . . : 236
+    Data Length . . . . . : 16
+    Section . . . . . . . : Answer
+    AAAA Record . . . . . : 2607:f8b0:4006:80f::2004
+
+
+    www.google.com
+    ----------------------------------------
+    Record Name . . . . . : www.google.com
+    Record Type . . . . . : 1
+    Time To Live  . . . . : 236
+    Data Length . . . . . : 4
+    Section . . . . . . . : Answer
+    A (Host) Record . . . : 142.250.80.36
+"""
+    assert collect.parse_displaydns(out) == {"2607:f8b0:4006:80f::2004": "www.google.com",
+                                             "142.250.80.36": "www.google.com"}
+
+
 # ---------------------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------------------

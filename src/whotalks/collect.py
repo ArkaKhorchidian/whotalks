@@ -192,7 +192,7 @@ def parse_displaydns(out: str) -> dict[str, str]:
         if m:
             name = m.group(1).rstrip(".")
             continue
-        m = re.match(r"\s*(?:A|AAAA) \(Host\) Record[ .]*:\s*(\S+)", line)
+        m = re.match(r"\s*(?:A \(Host\)|AAAA) Record[ .]*:\s*(\S+)", line)
         if m and name:
             ips.setdefault(m.group(1), name)
     return ips
