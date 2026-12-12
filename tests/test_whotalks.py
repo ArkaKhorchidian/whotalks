@@ -152,6 +152,18 @@ def test_collector_filters_and_accumulates(monkeypatch):
     assert col.servers["1.0.0.1"].sightings == 2 and col.apps["unknown"] == {"1.0.0.1", "8.8.8.8"}
 
 
+def test_collector_merges_ipv4_mapped_addresses(monkeypatch):
+    # a dual-stack socket (AF_INET6) talking to an IPv4 server reports it as ::ffff:a.b.c.d
+    mapped = SConn(-1, socket.AF_INET6, socket.SOCK_STREAM, Addr("::ffff:192.168.1.2", 50001),
+                   Addr("::ffff:140.82.112.3", 443), psutil.CONN_ESTABLISHED, None)
+    monkeypatch.setattr(collect.psutil, "net_connections", lambda kind: [fake_conn("140.82.112.3"), mapped])
+    col = collect.Collector()
+    col._system_wide = True
+    new = col.sample()
+    assert [c.ip for c in new] == ["140.82.112.3"]
+    assert list(col.servers) == ["140.82.112.3"] and col.servers["140.82.112.3"].sightings == 2
+
+
 def test_collector_falls_back_to_per_process(monkeypatch):
     def denied(kind):
         raise psutil.AccessDenied()
