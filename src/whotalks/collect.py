@@ -86,6 +86,15 @@ def is_public(ip: str) -> bool:
     return a.is_global and not a.is_multicast
 
 
+def _plain_ip(ip: str) -> str:
+    """A dual-stack (IPv6) socket reports an IPv4 peer as ::ffff:a.b.c.d; it's the same server as a.b.c.d."""
+    try:
+        a = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    return str(a.ipv4_mapped) if a.version == 6 and a.ipv4_mapped else ip
+
+
 def _conn_list(p: psutil.Process):
     f = getattr(p, "net_connections", None) or p.connections  # psutil < 6 calls it connections()
     return f(kind="inet")
@@ -150,6 +159,7 @@ class Collector:
             ip = c.raddr.ip.split("%")[0]
             if not is_public(ip):
                 continue
+            ip = _plain_ip(ip)
             out.append(Conn(ip, c.raddr.port, "tcp" if tcp else "udp", self._app(pid)))
         return out
 
